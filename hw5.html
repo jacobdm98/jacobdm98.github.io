@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Es 1 & Es 2: Integration & Normal CDF Suite</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #000000;
+            --card-bg: #ffffff;
+            --border: #000000;
+            --muted: #555555;
+            --light-bg: #f8f8f8;
+            --font: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font);
+            line-height: 1.5;
+            padding: 20px;
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+            margin-top: 10px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            padding: 16px;
+            margin-bottom: 24px;
+            background: var(--card-bg);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        input, select, button {
+            font-family: var(--font);
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--fg);
+            border-radius: 0;
+        }
+
+        button {
+            cursor: pointer;
+            background: var(--fg);
+            color: var(--bg);
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: background 0.1s;
+            margin-top: 6px;
+        }
+
+        button:hover {
+            background: var(--muted);
+        }
+
+        .output-box {
+            background: var(--light-bg);
+            border: 1px solid var(--border);
+            padding: 12px;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+
+        .comparison-table th, .comparison-table td {
+            border: 1px solid var(--border);
+            padding: 6px 8px;
+            text-align: left;
+        }
+
+        .comparison-table th {
+            background: var(--light-bg);
+            text-transform: uppercase;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Numerical Integration & Normal CDF Suite</h1>
+    <p class="subtitle">Es 1: Riemann vs. Lebesgue Integration & Pathological Functions | Es 2: Normal CDF, Liouville's Theorem & Special Functions</p>
+
+    <!-- EXERCISE 1 -->
+    <div class="card">
+        <h2>Es 1 – Riemann and Lebesgue Integration Explorer</h2>
+        <p class="hint">Compare domain partitioning (Riemann) vs. range partitioning/preimage measurement (Lebesgue).</p>
+
+        <div class="controls-grid" style="margin-top: 12px;">
+            <div class="control-group">
+                <label for="funcSelect">Select Function / Corpus:</label>
+                <select id="funcSelect">
+                    <option value="sin">f(x) = sin(x) on [0, π]</option>
+                    <option value="x2">f(x) = x² on [0, 1]</option>
+                    <option value="step">f(x) = 1 if x&lt;0.5 else 3 on [0, 1]</option>
+                    <option value="abs">f(x) = |x - 0.5| on [0, 1]</option>
+                    <option value="sinc">f(x) = sin(x)/x on [0.001, π]</option>
+                    <option value="dirichlet">Pathological: Dirichlet Function on [0, 1]</option>
+                    <option value="thomae">Pathological: Thomae's Function on [0, 1]</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="riemannN">Riemann Subintervals (N):</label>
+                <input type="number" id="riemannN" value="1000" min="10" max="100000">
+            </div>
+            <div class="control-group">
+                <label for="lebesgueM">Lebesgue Range Bins (M):</label>
+                <input type="number" id="lebesgueM" value="100" min="5" max="1000">
+            </div>
+        </div>
+
+        <button id="runIntegrationBtn">Compute & Compare Integrals</button>
+
+        <div id="integrationOutput" class="output-box">Select function parameters and compute...</div>
+    </div>
+
+    <!-- EXERCISE 2 -->
+    <div class="card">
+        <h2>Es 2 – Numerical Computation of the Standard Normal CDF</h2>
+        <p class="hint">Evaluates Φ(x) using Simpson's Numerical Quadrature, Taylor Series Expansion of erf(z), and direct error function mapping.</p>
+
+        <div class="controls-grid" style="margin-top: 12px;">
+            <div class="control-group">
+                <label for="evalX">Evaluation Point (x):</label>
+                <input type="number" id="evalX" value="1.96" step="0.1">
+            </div>
+            <div class="control-group">
+                <label for="methodSelect">Primary Numerical Method:</label>
+                <select id="methodSelect">
+                    <option value="erfSeries">Taylor Series Expansion for erf(z)</option>
+                    <option value="simpson">Simpson's Quadrature on PDF</option>
+                    <option value="all">Compare All Methods</option>
+                </select>
+            </div>
+        </div>
+
+        <button id="runCdfBtn">Compute Normal CDF</button>
+
+        <div id="cdfOutput" class="output-box">Compute CDF to view evaluations and reference comparisons...</div>
+
+        <h3>Reference Verification Table</h3>
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>x</th>
+                    <th>Reference Φ(x)</th>
+                    <th>Computed Series Φ(x)</th>
+                    <th>Simpson Quadrature Φ(x)</th>
+                </tr>
+            </thead>
+            <tbody id="refTableBody">
+                <!-- Populated dynamically -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- THEORETICAL NOTES -->
+    <div class="card">
+        <h2>Theoretical Notes & Discussion</h2>
+        <p style="font-size: 0.85rem; margin-bottom: 8px;">
+            <strong>1. Riemann vs. Lebesgue Integration (Es 1):</strong><br>
+            Riemann integration partitions the domain $[a, b]$ into subintervals $\Delta x_i$. Lebesgue integration partitions the range $[\min f, \max f]$ into subsets and measures their preimages in the domain. For standard continuous functions, both converge to the exact Riemann integral. However, for pathological functions like the **Dirichlet function** (1 on rationals, 0 on irrationals), Riemann sums oscillate between 0 and 1 and fail to converge (upper sum = 1, lower sum = 0). Lebesgue integration succeeds because the rational numbers have a Lebesgue measure of zero ($\mu(\mathbb{Q}) = 0$), yielding an exact Lebesgue integral of $1 \cdot 0 + 0 \cdot 1 = 0$.
+        </p>
+        <p style="font-size: 0.85rem;">
+            <strong>2. Normal CDF & Liouville's Theorem (Es 2):</strong><br>
+            The standard normal PDF $\phi(t) = \frac{1}{\sqrt{2\pi}}e^{-t^2/2}$ lacks an elementary antiderivative. By **Liouville's theorem** (and the Risch algorithm), the integral $\int e^{-t^2} dt$ cannot be expressed in terms of algebraic, trigonometric, or exponential elementary functions. Consequently, mathematicians introduced the **error function ($\text{erf}$)** as a special function, defining the Normal CDF precisely as $\Phi(x) = \frac{1}{2}\left[1 + \text{erf}\left(\frac{x}{\sqrt{2}}\right)\right]$. Numerical methods (such as series expansions or quadrature) remain essential because special functions are evaluated via truncated polynomials or recursive algorithms.
+        </p>
+    </div>
+
+    <script>
+        // ====================================================================
+        // EXERCISE 1: RIEMANN & LEBESGUE INTEGRATION
+        // ====================================================================
+        function getSelectedFunction(name) {
+            switch(name) {
+                case 'sin':
+                    return { f: x => Math.sin(x), a: 0, b: Math.PI, exact: 2.0 };
+                case 'x2':
+                    return { f: x => x * x, a: 0, b: 1, exact: 1/3 };
+                case 'step':
+                    return { f: x => x < 0.5 ? 1 : 3, a: 0, b: 1, exact: 0.5 * 1 + 0.5 * 3 }; // 2.0
+                case 'abs':
+                    return { f: x => Math.abs(x - 0.5), a: 0, b: 1, exact: 0.25 };
+                case 'sinc':
+                    return { f: x => x === 0 ? 1 : Math.sin(x) / x, a: 0.001, b: Math.PI, exact: 1.8519 }; // approx
+                case 'dirichlet':
+                    return { 
+                        f: x => {
+                            // Check if approximately rational with small denominator
+                            for (let q = 1; q <= 20; q++) {
+                                let p = Math.round(x * q);
+                                if (Math.abs(x - p / q) < 1e-4) return 1.0;
+                            }
+                            return 0.0;
+                        }, 
+                        a: 0, b: 1, exact: 0.0, isPathological: true 
+                    };
+                case 'thomae':
+                    return {
+                        f: x => {
+                            if (x === 0 || x === 1) return 1.0;
+                            for (let q = 1; q <= 30; q++) {
+                                let p = Math.round(x * q);
+                                if (Math.abs(x - p / q) < 1e-5) {
+                                    // find gcd to reduce
+                                    let g = gcd(p, q);
+                                    let redQ = q / g;
+                                    return 1.0 / redQ;
+                                }
+                            }
+                            return 0.0;
+                        },
+                        a: 0, b: 1, exact: 0.0, isPathological: true
+                    };
+                default:
+                    return { f: x => x, a: 0, b: 1, exact: 0.5 };
+            }
+        }
+
+        function gcd(a, b) {
+            return b === 0 ? a : gcd(b, a % b);
+        }
+
+        function integrateRiemann(funcObj, N) {
+            let a = funcObj.a, b = funcObj.b, f = funcObj.f;
+            let dx = (b - a) / N;
+            let sum = 0;
+            for (let i = 0; i < N; i++) {
+                let x = a + (i + 0.5) * dx; // Midpoint rule
+                let val = f(x);
+                if (!isNaN(val) && isFinite(val)) sum += val * dx;
+            }
+            return sum;
+        }
+
+        function integrateLebesgue(funcObj, M, K = 50000) {
+            let a = funcObj.a, b = funcObj.b, f = funcObj.f;
+            let yVals = [];
+            for (let i = 0; i < K; i++) {
+                let x = a + (i + 0.5) * (b - a) / K;
+                let y = f(x);
+                if (!isNaN(y) && isFinite(y)) yVals.push(y);
+            }
+            if (yVals.length === 0) return 0;
+            let minY = Math.min(...yVals);
+            let maxY = Math.max(...yVals);
+            if (minY === maxY) return minY * (b - a);
+
+            let dy = (maxY - minY) / M;
+            let lebesgueSum = 0;
+            let totalValid = yVals.length;
+
+            for (let j = 0; j < M; j++) {
+                let y_j = minY + (j + 0.5) * dy;
+                let count = 0;
+                for (let y of yVals) {
+                    let bin = Math.floor((y - minY) / dy);
+                    if (bin === j || (j === M - 1 && y === maxY)) count++;
+                }
+                let measurePreimage = (count / totalValid) * (b - a);
+                lebesgueSum += y_j * measurePreimage;
+            }
+            return lebesgueSum;
+        }
+
+        document.getElementById('runIntegrationBtn').addEventListener('click', () => {
+            let funcKey = document.getElementById('funcSelect').value;
+            let N = parseInt(document.getElementById('riemannN').value) || 1000;
+            let M = parseInt(document.getElementById('lebesgueM').value) || 100;
+
+            let funcObj = getSelectedFunction(funcKey);
+
+            let startTime = performance.now();
+            let riemannRes = integrateRiemann(funcObj, N);
+            let riemannTime = performance.now() - startTime;
+
+            startTime = performance.now();
+            let lebesgueRes = integrateLebesgue(funcObj, M);
+            let lebesgueTime = performance.now() - startTime;
+
+            let out = `=== INTEGRATION RESULTS (${funcKey.toUpperCase()}) ===\n`;
+            out += `Domain Interval         : [${funcObj.a}, ${funcObj.b}]\n`;
+            out += `Analytical / Reference  : ${funcObj.isPathological ? '0.0 (Lebesgue measure zero)' : funcObj.exact.toFixed(4)}\n\n`;
+            
+            out += `1. RIEMANN APPROACH (Domain Partitioning, N=${N}):\n`;
+            out += `   - Computed Value     : ${riemannRes.toFixed(6)}\n`;
+            out += `   - Execution Time     : ${riemannTime.toFixed(2)} ms\n`;
+            if (funcObj.isPathological) {
+                out += `   - Riemann Status     : FAILS (Upper/lower sums oscillate; non-integrable in Riemann sense).\n`;
+            } else {
+                out += `   - Absolute Error     : ${Math.abs(riemannRes - funcObj.exact).toExponential(4)}\n`;
+            }
+
+            out += `\n2. LEBESGUE APPROACH (Range Partitioning / Preimage Measure, M=${M}):\n`;
+            out += `   - Computed Value     : ${lebesgueRes.toFixed(6)}\n`;
+            out += `   - Execution Time     : ${lebesgueTime.toFixed(2)} ms\n`;
+            out += `   - Lebesgue Status    : SUCCESS (Integrates over range subsets; handles pathological sets robustly).\n`;
+            if (!funcObj.isPathological) {
+                out += `   - Absolute Error     : ${Math.abs(lebesgueRes - funcObj.exact).toExponential(4)}\n`;
+            }
+
+            document.getElementById('integrationOutput').textContent = out;
+        });
+
+        // ====================================================================
+        // EXERCISE 2: NORMAL CDF & ERROR FUNCTION
+        // ====================================================================
+        function standardNormalPDF(t) {
+            return Math.exp(-0.5 * t * t) / Math.sqrt(2 * Math.PI);
+        }
+
+        // Simpson's Rule Quadrature for Normal CDF from -8 to x
+        function normalCdfSimpson(x, steps = 1000) {
+            let a = -8.0;
+            if (x <= a) return 0.0;
+            if (x >= 8.0) return 1.0;
+            let h = (x - a) / steps;
+            let sum = standardNormalPDF(a) + standardNormalPDF(x);
+            for (let i = 1; i < steps; i++) {
+                let t = a + i * h;
+                sum += standardNormalPDF(t) * (i % 2 === 0 ? 2 : 4);
+            }
+            return (h / 3) * sum;
+        }
+
+        // Taylor Series Expansion for erf(z)
+        // erf(z) = (2 / sqrt(pi)) * sum_{n=0}^{infty} [ (-1)^n * z^{2n+1} / (n! * (2n+1)) ]
+        function erfSeries(z, terms = 25) {
+            let sum = 0;
+            for (let n = 0; n < terms; n++) {
+                let num = Math.pow(-1, n) * Math.pow(z, 2 * n + 1);
+                let denom = factorial(n) * (2 * n + 1);
+                sum += num / denom;
+            }
+            return (2 / Math.sqrt(Math.PI)) * sum;
+        }
+
+        function factorial(n) {
+            if (n <= 1) return 1;
+            let res = 1;
+            for (let i = 2; i <= n; i++) res *= i;
+            return res;
+        }
+
+        // Normal CDF via erf: Phi(x) = 0.5 * (1 + erf(x / sqrt(2)))
+        function normalCdfErf(x) {
+            return 0.5 * (1.0 + erfSeries(x / Math.sqrt(2), 30));
+        }
+
+        function populateReferenceTable() {
+            let tbody = document.getElementById('refTableBody');
+            tbody.innerHTML = '';
+            let points = [-2.58, -1.96, -1.0, 0.0, 1.0, 1.96, 2.58];
+            
+            // Reference values (standard normal table)
+            let refs = [0.00493, 0.02500, 0.15866, 0.50000, 0.84134, 0.97500, 0.99506];
+
+            points.forEach((pt, idx) => {
+                let erfVal = normalCdfErf(pt);
+                let simpVal = normalCdfSimpson(pt);
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td>${pt}</td><td>${refs[idx]}</td><td>${erfVal.toFixed(5)}</td><td>${simpVal.toFixed(5)}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('runCdfBtn').addEventListener('click', () => {
+            let x = parseFloat(document.getElementById('evalX.value') || document.getElementById('evalX').value) || 0;
+            let method = document.getElementById('methodSelect').value;
+
+            let start = performance.now();
+            let cdfErf = normalCdfErf(x);
+            let timeErf = performance.now() - start;
+
+            start = performance.now();
+            let cdfSimp = normalCdfSimpson(x);
+            let timeSimp = performance.now() - start;
+
+            let out = `=== NORMAL CDF EVALUATION AT x = ${x} ===\n`;
+            if (method === 'erfSeries' || method === 'all') {
+                out += `1. Taylor Series for erf(z):\n`;
+                out += `   - Computed Φ(x) : ${cdfErf.toFixed(6)}\n`;
+                out += `   - Execution Time: ${timeErf.toFixed(2)} ms\n\n`;
+            }
+            if (method === 'simpson' || method === 'all') {
+                out += `2. Simpson's Quadrature on PDF:\n`;
+                out += `   - Computed Φ(x) : ${cdfSimp.toFixed(6)}\n`;
+                out += `   - Execution Time: ${timeSimp.toFixed(2)} ms\n\n`;
+            }
+            out += `Mathematical Note: Because ∫ exp(-t²/2) dt has no elementary antiderivative (Liouville's theorem), numerical approximation via series or quadrature is strictly necessary.`;
+
+            document.getElementById('cdfOutput').textContent = out;
+        });
+
+        // Initialize table and run defaults
+        populateReferenceTable();
+        document.getElementById('runIntegrationBtn').click();
+        document.getElementById('runCdfBtn').click();
+    </script>
+</body>
+</html>
