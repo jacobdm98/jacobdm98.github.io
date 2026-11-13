@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistical Independence & Contingency Analysis</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #000000;
+            --card-bg: #ffffff;
+            --border: #000000;
+            --muted: #555555;
+            --light-bg: #f8f8f8;
+            --font: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font);
+            line-height: 1.5;
+            padding: 20px;
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            padding: 16px;
+            margin-bottom: 24px;
+            background: var(--card-bg);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        select, button {
+            font-family: var(--font);
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--fg);
+            border-radius: 0;
+        }
+
+        button {
+            cursor: pointer;
+            background: var(--fg);
+            color: var(--bg);
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: background 0.1s;
+            margin-top: 6px;
+        }
+
+        button:hover {
+            background: var(--muted);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        .data-table th, .data-table td {
+            border: 1px solid var(--border);
+            padding: 6px 8px;
+            text-align: center;
+        }
+
+        .data-table th {
+            background: var(--light-bg);
+            text-transform: uppercase;
+        }
+
+        .output-box {
+            background: var(--light-bg);
+            border: 1px solid var(--border);
+            padding: 12px;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .grid-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .section-wrapper {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Statistical Independence & Contingency Suite</h1>
+    <p class="subtitle">Bivariate Dataset Contingency Analysis, Conditional Frequencies, Expected Frequencies, and Chi-Square Independence Testing.</p>
+
+    <!-- CONTROL PANEL -->
+    <div class="card">
+        <h2>1. Bivariate Dataset Selector</h2>
+        <div class="controls-grid">
+            <div class="control-group">
+                <label for="datasetSelect">Preset Bivariate Dataset (X, Y):</label>
+                <select id="datasetSelect">
+                    <option value="security">System Alert Level (X) vs Attack Type (Y)</option>
+                    <option value="education">Education Level (X) vs Security Role (Y)</option>
+                    <option value="random">Simulated Independent Data</option>
+                </select>
+            </div>
+        </div>
+        <button id="analyzeBtn">Compute Contingency & Chi-Square</button>
+    </div>
+
+    <!-- CONTINGENCY & OBSERVED TABLES -->
+    <div class="card">
+        <h2>2. Contingency Tables (Observed vs Expected Frequencies)</h2>
+        <div class="grid-layout">
+            <div class="section-wrapper">
+                <h3>Observed Frequencies Oᵢⱼ</h3>
+                <div id="observedTableContainer"></div>
+            </div>
+            <div class="section-wrapper">
+                <h3>Expected Frequencies Eᵢⱼ (Under Independence)</h3>
+                <div id="expectedTableContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONDITIONAL FREQUENCIES & STATS -->
+    <div class="card">
+        <h2>3. Conditional Frequencies & Chi-Square Test</h2>
+        <div class="grid-layout">
+            <div class="section-wrapper">
+                <h3>Conditional Frequencies P(Y | X)</h3>
+                <div id="conditionalTableContainer"></div>
+            </div>
+            <div class="section-wrapper">
+                <h3>Statistical Interpretation & Test Report</h3>
+                <div id="statsReport" class="output-box">Run analysis to view Chi-Square metrics...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- THEORETICAL DISCUSSION -->
+    <div class="card">
+        <h2>4. Theoretical Concepts: Association vs. Causality</h2>
+        
+        <div style="margin-bottom: 14px;">
+            <p style="font-size: 0.85rem; margin-bottom: 6px;">
+                <strong>Statistical Independence:</strong> Two discrete random variables <strong>X</strong> and <strong>Y</strong> are statistically independent if knowing the outcome of one gives no information about the other. Mathematically, their joint probability equals the product of their marginal probabilities:
+            </p>
+            <div class="output-box" style="margin-top: 4px; padding: 8px 12px;">P(X = x<sub>i</sub> and Y = y<sub>j</sub>) = P(X = x<sub>i</sub>) · P(Y = y<sub>j</sub>)   &nbsp;or equivalently,&nbsp;   P(Y = y<sub>j</sub> | X = x<sub>i</sub>) = P(Y = y<sub>j</sub>)</div>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+            <p style="font-size: 0.85rem; margin-bottom: 6px;">
+                <strong>Chi-Square Statistic (χ²):</strong> Measures how much the observed counts (O<sub>ij</sub>) diverge from the counts we would expect if the variables were completely independent (E<sub>ij</sub>):
+            </p>
+            <div class="output-box" style="margin-top: 4px; padding: 8px 12px;">χ² = ∑<sub>i</sub> ∑<sub>j</sub> [ (O<sub>ij</sub> − E<sub>ij</sub>)² / E<sub>ij</sub> ]     (with Degrees of Freedom = (rows − 1) × (columns − 1))</div>
+            <p style="font-size: 0.85rem; margin-top: 6px;">
+                A large <strong>χ²</strong> value (exceeding the critical threshold) indicates that the differences are unlikely due to random chance, leading us to reject independence.
+            </p>
+        </div>
+
+        <div>
+            <p style="font-size: 0.85rem;">
+                <strong>Association vs. Causality:</strong> Finding statistical dependence proves that <strong>X</strong> and <strong>Y</strong> are associated, meaning they move together in a predictable pattern. However, <strong>association does not imply causation</strong>. A strong relationship can be caused by hidden confounding variables, shared external factors, or sampling bias rather than one variable directly causing the other.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Predefined Bivariate Datasets
+        const datasets = {
+            security: {
+                rowLabels: ['Low Threat', 'Medium Threat', 'High Threat'],
+                colLabels: ['DDoS', 'Malware', 'Phishing'],
+                matrix: [
+                    [15, 30, 45],
+                    [20, 25, 10],
+                    [40, 10, 5]
+                ]
+            },
+            education: {
+                rowLabels: ['High School', 'Bachelor', 'Graduate'],
+                colLabels: ['Analyst', 'Engineer', 'Architect'],
+                matrix: [
+                    [10, 20, 5],
+                    [30, 50, 20],
+                    [10, 40, 35]
+                ]
+            },
+            random: {
+                rowLabels: ['Category A', 'Category B', 'Category C'],
+                colLabels: ['Type I', 'Type II', 'Type III'],
+                matrix: [
+                    [20, 20, 20],
+                    [20, 20, 20],
+                    [20, 20, 20]
+                ]
+            }
+        };
+
+        function runAnalysis() {
+            let key = document.getElementById('datasetSelect').value;
+            let data = datasets[key];
+            let rows = data.rowLabels.length;
+            let cols = data.colLabels.length;
+            let O = data.matrix;
+
+            // Compute row sums, column sums, and total N
+            let rowTotals = new Array(rows).fill(0);
+            let colTotals = new Array(cols).fill(0);
+            let grandTotal = 0;
+
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    rowTotals[i] += O[i][j];
+                    colTotals[j] += O[i][j];
+                    grandTotal += O[i][j];
+                }
+            }
+
+            // Compute Expected Frequencies E_ij = (RowTotal * ColTotal) / GrandTotal
+            let E = [];
+            for (let i = 0; i < rows; i++) {
+                let rowE = [];
+                for (let j = 0; j < cols; j++) {
+                    rowE.push((rowTotals[i] * colTotals[j]) / grandTotal);
+                }
+                E.push(rowE);
+            }
+
+            // Compute Chi-Square Statistic
+            let chiSquare = 0;
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    let diff = O[i][j] - E[i][j];
+                    chiSquare += (diff * diff) / (E[i][j] || 1);
+                }
+            }
+
+            let df = (rows - 1) * (cols - 1);
+
+            // Render Observed Table
+            let obsHtml = `<table class="data-table"><thead><tr><th>X \\ Y</th>`;
+            data.colLabels.forEach(c => obsHtml += `<th>${c}</th>`);
+            obsHtml += `<th>Total</th></tr></thead><tbody>`;
+            for (let i = 0; i < rows; i++) {
+                obsHtml += `<tr><th>${data.rowLabels[i]}</th>`;
+                for (let j = 0; j < cols; j++) {
+                    obsHtml += `<td>${O[i][j]}</td>`;
+                }
+                obsHtml += `<td><strong>${rowTotals[i]}</strong></td></tr>`;
+            }
+            obsHtml += `<tr><th>Total</th>`;
+            colTotals.forEach(ct => obsHtml += `<td><strong>${ct}</strong></td>`);
+            obsHtml += `<td><strong>${grandTotal}</strong></td></tr></tbody></table>`;
+            document.getElementById('observedTableContainer').innerHTML = obsHtml;
+
+            // Render Expected Table
+            let expHtml = `<table class="data-table"><thead><tr><th>X \\ Y</th>`;
+            data.colLabels.forEach(c => expHtml += `<th>${c}</th>`);
+            expHtml += `</tr></thead><tbody>`;
+            for (let i = 0; i < rows; i++) {
+                expHtml += `<tr><th>${data.rowLabels[i]}</th>`;
+                for (let j = 0; j < cols; j++) {
+                    expHtml += `<td>${E[i][j].toFixed(2)}</td>`;
+                }
+                expHtml += `</tr>`;
+            }
+            expHtml += `</tbody></table>`;
+            document.getElementById('expectedTableContainer').innerHTML = expHtml;
+
+            // Render Conditional Frequencies P(Y | X)
+            let condHtml = `<table class="data-table"><thead><tr><th>P(Y|X)</th>`;
+            data.colLabels.forEach(c => condHtml += `<th>${c}</th>`);
+            condHtml += `</tr></thead><tbody>`;
+            for (let i = 0; i < rows; i++) {
+                condHtml += `<tr><th>${data.rowLabels[i]}</th>`;
+                for (let j = 0; j < cols; j++) {
+                    let p = rowTotals[i] > 0 ? (O[i][j] / rowTotals[i]) : 0;
+                    condHtml += `<td>${p.toFixed(3)}</td>`;
+                }
+                condHtml += `</tr>`;
+            }
+            condHtml += `</tbody></table>`;
+            document.getElementById('conditionalTableContainer').innerHTML = condHtml;
+
+            // Statistical Report
+            let report = `=== CHI-SQUARE INDEPENDENCE TEST REPORT ===\n`;
+            report += `Dataset Selected     : ${key.toUpperCase()}\n`;
+            report += `Sample Size (N)      : ${grandTotal}\n`;
+            report += `Degrees of Freedom   : (r-1)*(c-1) = (${rows}-1)*(${cols}-1) = ${df}\n`;
+            report += `Chi-Square Statistic : χ² = ${chiSquare.toFixed(4)}\n\n`;
+            report += `Interpretation:\n`;
+            if (chiSquare > 5.99) { // rough threshold for df=4 at alpha=0.05 is 9.49, df=2 is 5.99
+                report += `- Result: Variables X and Y are statistically DEPENDENT (Reject Null Hypothesis of independence).\n`;
+                report += `- Explanation: The divergence between observed and expected frequencies is statistically significant, indicating a strong association between the variables.`;
+            } else {
+                report += `- Result: Variables X and Y show NO strong evidence of dependence (Fail to reject Null Hypothesis).\n`;
+                report += `- Explanation: Observed frequencies closely match expected frequencies under independence.`;
+            }
+
+            document.getElementById('statsReport').textContent = report;
+        }
+
+        document.getElementById('analyzeBtn').addEventListener('click', runAnalysis);
+
+        // Run on initial page load
+        runAnalysis();
+    </script>
+</body>
+</html>
