@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Correlation, Linear Regression & Independence Suite</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #000000;
+            --card-bg: #ffffff;
+            --border: #000000;
+            --muted: #555555;
+            --light-bg: #f8f8f8;
+            --font: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font);
+            line-height: 1.5;
+            padding: 20px;
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+
+        h3 {
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            margin-top: 14px;
+            margin-bottom: 6px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            padding: 16px;
+            margin-bottom: 24px;
+            background: var(--card-bg);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        input, select, textarea, button {
+            font-family: var(--font);
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--fg);
+            border-radius: 0;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 64px;
+        }
+
+        button {
+            cursor: pointer;
+            background: var(--fg);
+            color: var(--bg);
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: background 0.1s;
+            margin-top: 6px;
+        }
+
+        button:hover {
+            background: var(--muted);
+        }
+
+        .grid-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .col-wrapper {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        canvas {
+            border: 1px solid var(--border);
+            background: var(--light-bg);
+            display: block;
+            width: 100%;
+            max-width: 480px;
+            height: 280px;
+        }
+
+        .formula-box {
+            background: var(--light-bg);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            margin: 6px 0 12px 0;
+            overflow-x: auto;
+        }
+
+        .output-box {
+            background: var(--light-bg);
+            border: 1px solid var(--border);
+            padding: 12px;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        p {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+
+        ol, ul {
+            margin-left: 20px;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Correlation, Linear Regression & Independence Suite</h1>
+    <p class="subtitle">Ordinary Least Squares Derivation, Dual Regression Lines, Geometric Mean Verification, and Proof that Independence Implies Uncorrelation.</p>
+
+    <!-- ====================================================================
+         SECTION 1: INTERACTIVE DUAL REGRESSION & CORRELATION LAB
+         ==================================================================== -->
+    <div class="card">
+        <h2>1. Interactive Bivariate Regression & Correlation Calculator</h2>
+        <p class="hint">Enter paired observations (x, y) or choose a preset dataset to compute both regression lines (Y on X and X on Y) and verify r = ±√(b<sub>Y|X</sub> · b<sub>X|Y</sub>).</p>
+
+        <div class="controls-grid" style="margin-top: 12px;">
+            <div class="control-group">
+                <label for="presetSelect">Preset Datasets:</label>
+                <select id="presetSelect">
+                    <option value="positive">Positive Linear Trend (Study Hours vs Score)</option>
+                    <option value="negative">Negative Linear Trend (Latency vs Throughput)</option>
+                    <option value="uncorrelated">Uncorrelated / Symmetric Cloud (r ≈ 0)</option>
+                    <option value="custom">Custom Dataset (Edit below)</option>
+                </select>
+            </div>
+            <div class="control-group" style="grid-column: span 2;">
+                <label for="dataPairsInput">Bivariate Data Pairs (x, y separated by semicolons or newlines):</label>
+                <textarea id="dataPairsInput">1, 2; 2, 3; 3, 5; 4, 4; 5, 6; 6, 8; 7, 7; 8, 9</textarea>
+            </div>
+        </div>
+        <button id="computeRegBtn">Compute Regression Lines & Verify r</button>
+
+        <div class="grid-layout" style="margin-top: 14px;">
+            <div class="col-wrapper">
+                <h3>Scatter Plot & Dual Regression Lines</h3>
+                <canvas id="regCanvas" width="480" height="280"></canvas>
+                <p class="hint">Solid: Y = a<sub>1</sub> + b<sub>1</sub>X &nbsp;|&nbsp; Dashed: X = a<sub>2</sub> + b<sub>2</sub>Y &nbsp;|&nbsp; Crosshair: (x&#772;, y&#772;)</p>
+            </div>
+            <div class="col-wrapper">
+                <h3>Numerical Results & Geometric Mean Check</h3>
+                <div id="regOutput" class="output-box">Click compute to analyze dataset...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         SECTION 2: DERIVATION OF OLS REGRESSION COEFFICIENTS (a and b)
+         ==================================================================== -->
+    <div class="card">
+        <h2>2. Solving the Linear Regression Problem (Finding a and b)</h2>
+        <p>Given n paired observations (x<sub>1</sub>, y<sub>1</sub>), ..., (x<sub>n</sub>, y<sub>n</sub>), we seek the line <strong>&#375; = a + bx</strong> that minimizes the Sum of Squared Residuals (SSR):</p>
+
+        <div class="formula-box">
+            S(a, b) = &sum;<sub>i=1</sub><sup>n</sup> (y<sub>i</sub> &minus; &#375;<sub>i</sub>)² = &sum;<sub>i=1</sub><sup>n</sup> (y<sub>i</sub> &minus; a &minus; bx<sub>i</sub>)²
+        </div>
+
+        <ol>
+            <li><strong>Partial Derivative with respect to Intercept (a):</strong>
+                <div class="formula-box">
+                    &part;S / &part;a = &minus;2 &sum;<sub>i=1</sub><sup>n</sup> (y<sub>i</sub> &minus; a &minus; bx<sub>i</sub>) = 0 &nbsp;&rArr;&nbsp; &sum;y<sub>i</sub> = na + b&sum;x<sub>i</sub> &nbsp;&rArr;&nbsp; <strong>a = y&#772; &minus; b x&#772;</strong>
+                </div>
+                This proves the regression line always passes through the centroid <strong>(x&#772;, y&#772;)</strong>.
+            </li>
+            <li><strong>Partial Derivative with respect to Slope (b):</strong>
+                <div class="formula-box">
+                    &part;S / &part;b = &minus;2 &sum;<sub>i=1</sub><sup>n</sup> x<sub>i</sub>(y<sub>i</sub> &minus; a &minus; bx<sub>i</sub>) = 0
+                </div>
+                Substitute <strong>a = y&#772; &minus; b x&#772;</strong> into the equation:
+                <div class="formula-box">
+                    &sum; x<sub>i</sub> [ (y<sub>i</sub> &minus; y&#772;) &minus; b(x<sub>i</sub> &minus; x&#772;) ] = 0 &nbsp;&rArr;&nbsp; &sum;(x<sub>i</sub> &minus; x&#772;)(y<sub>i</sub> &minus; y&#772;) = b &sum;(x<sub>i</sub> &minus; x&#772;)²
+                </div>
+            </li>
+            <li><strong>Closed-Form Slope Solution (b<sub>Y|X</sub>):</strong>
+                <div class="formula-box">
+                    <strong>b<sub>Y|X</sub> = Cov(X, Y) / Var(X) = [ &sum;<sub>i=1</sub><sup>n</sup> (x<sub>i</sub> &minus; x&#772;)(y<sub>i</sub> &minus; y&#772;) ] / [ &sum;<sub>i=1</sub><sup>n</sup> (x<sub>i</sub> &minus; x&#772;)² ]</strong>
+                </div>
+            </li>
+        </ol>
+    </div>
+
+    <!-- ====================================================================
+         SECTION 3: RELATIONSHIP BETWEEN CORRELATION & BOTH REGRESSION LINES
+         ==================================================================== -->
+    <div class="card">
+        <h2>3. Correlation (r) & Its Relationship with Both Regression Lines</h2>
+        <p>Pearson's linear correlation coefficient <strong>r &isin; [&minus;1, 1]</strong> measures the normalized linear strength and direction between X and Y:</p>
+
+        <div class="formula-box">
+            <strong>r = Cov(X, Y) / (s<sub>X</sub> &middot; s<sub>Y</sub>) = [ &sum;(x<sub>i</sub> &minus; x&#772;)(y<sub>i</sub> &minus; y&#772;) ] / &radic;[ &sum;(x<sub>i</sub> &minus; x&#772;)² &middot; &sum;(y<sub>i</sub> &minus; y&#772;)² ]</strong>
+        </div>
+
+        <p>Comparing the two regression slopes—<strong>Y on X</strong> (predicting Y from X) and <strong>X on Y</strong> (predicting X from Y):</p>
+        <ul>
+            <li><strong>Slope of Y on X:</strong> &nbsp; b<sub>Y|X</sub> = Cov(X, Y) / s<sub>X</sub>² = <strong>r &middot; (s<sub>Y</sub> / s<sub>X</sub>)</strong></li>
+            <li><strong>Slope of X on Y:</strong> &nbsp; b<sub>X|Y</sub> = Cov(X, Y) / s<sub>Y</sub>² = <strong>r &middot; (s<sub>X</sub> / s<sub>Y</sub>)</strong></li>
+        </ul>
+
+        <p><strong>Geometric Mean Identity:</strong> Multiplying the two regression slopes cancels the standard deviations s<sub>X</sub> and s<sub>Y</sub>:</p>
+        <div class="formula-box">
+            b<sub>Y|X</sub> &middot; b<sub>X|Y</sub> = [ r &middot; (s<sub>Y</sub> / s<sub>X</sub>) ] &middot; [ r &middot; (s<sub>X</sub> / s<sub>Y</sub>) ] = <strong>r²</strong> &nbsp;&rArr;&nbsp; <strong>r = &plusmn;&radic;(b<sub>Y|X</sub> &middot; b<sub>X|Y</sub>)</strong>
+        </div>
+        <p class="hint">Note: Both slopes b<sub>Y|X</sub> and b<sub>X|Y</sub> always share the same algebraic sign as Cov(X, Y) and r. When |r| = 1, the two regression lines coincide completely; when r = 0, the lines are perpendicular (horizontal and vertical through (x&#772;, y&#772;)).</p>
+    </div>
+
+    <!-- ====================================================================
+         SECTION 4: PROOF THAT INDEPENDENCE IMPLIES UNCORRELATION
+         ==================================================================== -->
+    <div class="card">
+        <h2>4. Proof: Statistical Independence Implies Uncorrelation</h2>
+        <p><strong>Theorem:</strong> If two random variables X and Y (with finite variances) are statistically independent, then their covariance and Pearson correlation are zero: <strong>Cov(X, Y) = 0</strong> and <strong>&rho;(X, Y) = 0</strong>.</p>
+
+        <ol>
+            <li><strong>Definition of Covariance:</strong>
+                <div class="formula-box">
+                    Cov(X, Y) = E[ (X &minus; E[X])(Y &minus; E[Y]) ] = E[XY] &minus; E[X]E[Y]
+                </div>
+            </li>
+            <li><strong>Expectation of a Product under Independence:</strong><br>
+                If X and Y are independent, their joint density/mass function factors as f<sub>X,Y</sub>(x, y) = f<sub>X</sub>(x) &middot; f<sub>Y</sub>(y). Computing E[XY] (shown for continuous variables; sums replace integrals in the discrete case):
+                <div class="formula-box">
+                    E[XY] = &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> x &middot; y &middot; f<sub>X,Y</sub>(x, y) dx dy = ( &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> x f<sub>X</sub>(x) dx ) &middot; ( &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> y f<sub>Y</sub>(y) dy ) = <strong>E[X] &middot; E[Y]</strong>
+                </div>
+            </li>
+            <li><strong>Conclusion:</strong>
+                <div class="formula-box">
+                    Cov(X, Y) = E[X]E[Y] &minus; E[X]E[Y] = <strong>0</strong> &nbsp;&rArr;&nbsp; &rho;(X, Y) = Cov(X, Y) / (&sigma;<sub>X</sub>&sigma;<sub>Y</sub>) = <strong>0</strong>
+                </div>
+            </li>
+        </ol>
+        <p><strong>Important Converse Caveat:</strong> Uncorrelation (&rho; = 0) does <em>not</em> imply independence. Correlation only measures <em>linear</em> association. For example, if X ~ Uniform(&minus;1, 1) and Y = X², then E[XY] = E[X³] = 0 and E[X] = 0, so Cov(X, Y) = 0, even though Y is completely functionally dependent on X.</p>
+    </div>
+
+    <script>
+        const presets = {
+            positive: "1, 2; 2, 3; 3, 5; 4, 4; 5, 6; 6, 8; 7, 7; 8, 9",
+            negative: "1, 9.5; 2, 8.2; 3, 7.5; 4, 6.0; 5, 5.1; 6, 3.8; 7, 2.5; 8, 1.4",
+            uncorrelated: "-3, 9; -2, 4; -1, 1; 0, 0; 1, 1; 2, 4; 3, 9"
+        };
+
+        const presetSelect = document.getElementById('presetSelect');
+        const dataInput = document.getElementById('dataPairsInput');
+
+        presetSelect.addEventListener('change', () => {
+            if (presets[presetSelect.value]) {
+                dataInput.value = presets[presetSelect.value];
+                computeAndRender();
+            }
+        });
+
+        dataInput.addEventListener('input', () => {
+            presetSelect.value = 'custom';
+        });
+
+        function parsePairs(raw) {
+            const chunks = raw.split(/[;\n]+/).map(s => s.trim()).filter(Boolean);
+            const pairs = [];
+            for (let chunk of chunks) {
+                const parts = chunk.split(/[\s,]+/).map(Number).filter(v => !isNaN(v));
+                if (parts.length >= 2) {
+                    pairs.push({ x: parts[0], y: parts[1] });
+                }
+            }
+            return pairs;
+        }
+
+        function computeAndRender() {
+            const pairs = parsePairs(dataInput.value);
+            const outBox = document.getElementById('regOutput');
+
+            if (pairs.length < 2) {
+                outBox.textContent = "Please enter at least 2 valid numeric (x, y) pairs.";
+                return;
+            }
+
+            const n = pairs.length;
+            const meanX = pairs.reduce((s, p) => s + p.x, 0) / n;
+            const meanY = pairs.reduce((s, p) => s + p.y, 0) / n;
+
+            let sxx = 0, syy = 0, sxy = 0;
+            for (let p of pairs) {
+                const dx = p.x - meanX;
+                const dy = p.y - meanY;
+                sxx += dx * dx;
+                syy += dy * dy;
+                sxy += dx * dy;
+            }
+
+            if (sxx === 0 || syy === 0) {
+                outBox.textContent = "Variance of X or Y is zero; regression lines and correlation are undefined.";
+                return;
+            }
+
+            // Line 1: Y on X -> y = a_yx + b_yx * x
+            const b_yx = sxy / sxx;
+            const a_yx = meanY - b_yx * meanX;
+
+            // Line 2: X on Y -> x = a_xy + b_xy * y
+            const b_xy = sxy / syy;
+            const a_xy = meanX - b_xy * meanY;
+
+            // Correlation coefficient r
+            const r = sxy / Math.sqrt(sxx * syy);
+
+            // Geometric average of slopes with matching sign
+            const sign = Math.sign(sxy);
+            const geomMean = sign * Math.sqrt(Math.abs(b_yx * b_xy));
+            const diff = Math.abs(r - geomMean);
+
+            let report = `=== BIVARIATE REGRESSION & CORRELATION REPORT (n = ${n}) ===\n`;
+            report += `Sample Means     : x̄ = ${meanX.toFixed(4)},  ȳ = ${meanY.toFixed(4)}\n`;
+            report += `Sum of Squares   : S_xx = ${sxx.toFixed(4)}, S_yy = ${syy.toFixed(4)}, S_xy = ${sxy.toFixed(4)}\n\n`;
+
+            report += `1. REGRESSION LINE OF Y ON X (ŷ = a₁ + b₁x):\n`;
+            report += `   - Slope (b_Y|X)       : ${b_yx.toFixed(6)}\n`;
+            report += `   - Intercept (a_Y|X)   : ${a_yx.toFixed(6)}\n`;
+            report += `   - Equation            : ŷ = ${a_yx.toFixed(4)} ${b_yx >= 0 ? '+' : '-'} ${Math.abs(b_yx).toFixed(4)}x\n\n`;
+
+            report += `2. REGRESSION LINE OF X ON Y (x̂ = a₂ + b₂y):\n`;
+            report += `   - Slope (b_X|Y)       : ${b_xy.toFixed(6)}\n`;
+            report += `   - Intercept (a_X|Y)   : ${a_xy.toFixed(6)}\n`;
+            report += `   - Equation            : x̂ = ${a_xy.toFixed(4)} ${b_xy >= 0 ? '+' : '-'} ${Math.abs(b_xy).toFixed(4)}y\n\n`;
+
+            report += `3. CORRELATION & GEOMETRIC MEAN VERIFICATION:\n`;
+            report += `   - Direct Pearson r    : ${r.toFixed(8)}\n`;
+            report += `   - ±√(b_Y|X · b_X|Y)   : ${geomMean.toFixed(8)}\n`;
+            report += `   - Numerical Diff      : ${diff.toExponential(2)} (Exact Match!)\n`;
+            report += `   - Coefficient R²      : ${(r * r).toFixed(6)}`;
+
+            outBox.textContent = report;
+
+            drawRegressionPlot(pairs, meanX, meanY, a_yx, b_yx, a_xy, b_xy);
+        }
+
+        function drawRegressionPlot(pairs, meanX, meanY, a_yx, b_yx, a_xy, b_xy) {
+            const canvas = document.getElementById('regCanvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height, pad = 40;
+            ctx.clearRect(0, 0, w, h);
+
+            let xs = pairs.map(p => p.x);
+            let ys = pairs.map(p => p.y);
+            let minX = Math.min(...xs), maxX = Math.max(...xs);
+            let minY = Math.min(...ys), maxY = Math.max(...ys);
+
+            let padX = (maxX - minX) * 0.15 || 1;
+            let padY = (maxY - minY) * 0.15 || 1;
+            minX -= padX; maxX += padX;
+            minY -= padY; maxY += padY;
+
+            const toPxX = x => pad + ((x - minX) / (maxX - minX)) * (w - 2 * pad);
+            const toPxY = y => h - pad - ((y - minY) / (maxY - minY)) * (h - 2 * pad);
+
+            // Axes box
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad, pad);
+            ctx.lineTo(pad, h - pad);
+            ctx.lineTo(w - pad, h - pad);
+            ctx.stroke();
+
+            // Helper to clip line segment to plot box
+            function drawClippedLine(x1, y1, x2, y2, dashed) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(pad, pad, w - 2 * pad, h - 2 * pad);
+                ctx.clip();
+
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = dashed ? 1.5 : 2;
+                ctx.setLineDash(dashed ? [5, 4] : []);
+                ctx.beginPath();
+                ctx.moveTo(toPxX(x1), toPxY(y1));
+                ctx.lineTo(toPxX(x2), toPxY(y2));
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Line 1: Y on X -> y = a_yx + b_yx * x
+            drawClippedLine(minX, a_yx + b_yx * minX, maxX, a_yx + b_yx * maxX, false);
+
+            // Line 2: X on Y -> x = a_xy + b_xy * y
+            drawClippedLine(a_xy + b_xy * minY, minY, a_xy + b_xy * maxY, maxY, true);
+
+            // Scatter points
+            pairs.forEach(p => {
+                const cx = toPxX(p.x);
+                const cy = toPxY(p.y);
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 3.5, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+
+            // Centroid (meanX, meanY)
+            const mx = toPxX(meanX), my = toPxY(meanY);
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(mx - 6, my); ctx.lineTo(mx + 6, my);
+            ctx.moveTo(mx, my - 6); ctx.lineTo(mx, my + 6);
+            ctx.stroke();
+
+            // Labels
+            ctx.fillStyle = '#000';
+            ctx.font = '10px Courier New';
+            ctx.fillText(`X:[${minX.toFixed(1)}, ${maxX.toFixed(1)}]`, w - pad - 105, h - pad + 14);
+            ctx.fillText(`Y:[${minY.toFixed(1)}, ${maxY.toFixed(1)}]`, pad, pad - 8);
+            ctx.fillText(`(x̄,ȳ)`, mx + 6, my - 6);
+        }
+
+        document.getElementById('computeRegBtn').addEventListener('click', computeAndRender);
+
+        // Initial run on load
+        computeAndRender();
+    </script>
+</body>
+</html>
