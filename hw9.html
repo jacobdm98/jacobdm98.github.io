@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poisson Process & Parabolic Regression Suite</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #000000;
+            --card-bg: #ffffff;
+            --border: #000000;
+            --muted: #555555;
+            --light-bg: #f8f8f8;
+            --font: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font);
+            line-height: 1.5;
+            padding: 20px;
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+
+        h3 {
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            margin-top: 14px;
+            margin-bottom: 6px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            padding: 16px;
+            margin-bottom: 24px;
+            background: var(--card-bg);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        input, select, textarea, button {
+            font-family: var(--font);
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--fg);
+            border-radius: 0;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        button {
+            cursor: pointer;
+            background: var(--fg);
+            color: var(--bg);
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: background 0.1s;
+            margin-top: 6px;
+        }
+
+        button:hover {
+            background: var(--muted);
+        }
+
+        .grid-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .col-wrapper {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        canvas {
+            border: 1px solid var(--border);
+            background: var(--light-bg);
+            display: block;
+            width: 100%;
+            max-width: 480px;
+            height: 250px;
+        }
+
+        .formula-box {
+            background: var(--light-bg);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            margin: 6px 0 12px 0;
+            overflow-x: auto;
+        }
+
+        .output-box {
+            background: var(--light-bg);
+            border: 1px solid var(--border);
+            padding: 12px;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-top: 8px;
+            margin-bottom: 12px;
+        }
+
+        .data-table th, .data-table td {
+            border: 1px solid var(--border);
+            padding: 6px 8px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background: var(--light-bg);
+            text-transform: uppercase;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        p {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+
+        ol, ul {
+            margin-left: 20px;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Poisson Process & Parabolic Regression Suite</h1>
+    <p class="subtitle">Exercise 1: Poisson Process Simulation, Empirical vs. Theoretical Interarrival & Arrival Distributions | Exercise 2: Quadratic OLS Regression & Coefficient of Determination (R²)</p>
+
+    <!-- ====================================================================
+         EXERCISE 1: POISSON PROCESS SIMULATION & PROOFS
+         ==================================================================== -->
+    <div class="card">
+        <h2>Exercise 1: Poisson Process (Rate &lambda;) — Simulation & Proofs</h2>
+        <p class="hint">Simulates M independent realizations of a homogeneous Poisson process N(t) with rate &lambda;, comparing empirical interarrival times T<sub>k</sub> and k-th arrival times S<sub>k</sub> against Exponential(&lambda;) and Erlang(k, &lambda;) densities.</p>
+
+        <div class="controls-grid" style="margin-top: 12px;">
+            <div class="control-group">
+                <label for="lambdaInput">Arrival Rate (&lambda; events / unit time):</label>
+                <input type="number" id="lambdaInput" value="2.0" min="0.1" max="50" step="0.1">
+            </div>
+            <div class="control-group">
+                <label for="kArrivalInput">Target Arrival Order (k for S<sub>k</sub>):</label>
+                <input type="number" id="kArrivalInput" value="4" min="1" max="25" step="1">
+            </div>
+            <div class="control-group">
+                <label for="simTrialsInput">Simulation Realizations (M):</label>
+                <input type="number" id="simTrialsInput" value="2000" min="100" max="20000" step="100">
+            </div>
+        </div>
+        <button id="runPoissonBtn">Simulate Poisson Process & Compare Distributions</button>
+
+        <div class="grid-layout" style="margin-top: 14px;">
+            <div class="col-wrapper">
+                <h3>Interarrival Times T<sub>1</sub> vs. Exponential(&lambda;)</h3>
+                <canvas id="interarrivalCanvas" width="480" height="250"></canvas>
+                <p class="hint">Bars: Empirical density of T<sub>1</sub> &nbsp;|&nbsp; Solid curve: f<sub>T</sub>(t) = &lambda;e<sup>&minus;&lambda;t</sup></p>
+            </div>
+            <div class="col-wrapper">
+                <h3>k-th Arrival Time S<sub>k</sub> vs. Erlang(k, &lambda;)</h3>
+                <canvas id="arrivalCanvas" width="480" height="250"></canvas>
+                <p class="hint">Bars: Empirical density of S<sub>k</sub> &nbsp;|&nbsp; Solid curve: f<sub>S<sub>k</sub></sub>(t) = &lambda;<sup>k</sup>t<sup>k&minus;1</sup>e<sup>&minus;&lambda;t</sup> / (k&minus;1)!</p>
+            </div>
+        </div>
+
+        <div class="grid-layout" style="margin-top: 14px;">
+            <div class="col-wrapper">
+                <h3>Sample Counting Paths N(t) (First 8 Trajectories)</h3>
+                <canvas id="countingCanvas" width="480" height="250"></canvas>
+                <p class="hint">Step functions N(t) = max{k : S<sub>k</sub> &le; t} with mean line E[N(t)] = &lambda;t.</p>
+            </div>
+            <div class="col-wrapper">
+                <h3>Empirical vs. Theoretical Moments Report</h3>
+                <div id="poissonReport" class="output-box">Run simulation to compare empirical and theoretical moments...</div>
+            </div>
+        </div>
+
+        <h3>Theoretical Proofs of Arrival & Interarrival Distributions</h3>
+        <ol>
+            <li><strong>Proof that Interarrival Times T<sub>k</sub> ~ Exponential(&lambda;):</strong><br>
+                A homogeneous Poisson process N(t) with rate &lambda; has stationary, independent increments and P(N(t) = 0) = e<sup>&minus;&lambda;t</sup>. Let T<sub>1</sub> be the time of the first arrival. The event {T<sub>1</sub> &gt; t} occurs if and only if zero arrivals occur in [0, t]:
+                <div class="formula-box">
+                    P(T<sub>1</sub> &gt; t) = P(N(t) = 0) = e<sup>&minus;&lambda;t</sup> &nbsp;&rArr;&nbsp; F<sub>T<sub>1</sub></sub>(t) = 1 &minus; e<sup>&minus;&lambda;t</sup> &nbsp;&rArr;&nbsp; f<sub>T<sub>1</sub></sub>(t) = dF/dt = <strong>&lambda;e<sup>&minus;&lambda;t</sup></strong> &nbsp;(t &ge; 0)
+                </div>
+                By the memoryless property and independent increments, given T<sub>1</sub> = s, the remaining process {N(s + t) &minus; N(s), t &ge; 0} is an identical Poisson process with rate &lambda;. Hence, T<sub>1</sub>, T<sub>2</sub>, ... are i.i.d. Exponential(&lambda;) random variables with mean <strong>1/&lambda;</strong> and variance <strong>1/&lambda;²</strong>.
+            </li>
+            <li><strong>Proof that k-th Arrival Time S<sub>k</sub> ~ Erlang(k, &lambda;) / Gamma(k, &lambda;):
